@@ -1,20 +1,11 @@
-<!---
-
-This file is used to generate your project datasheet. Please fill in the information below and delete any unused
-sections.
-
-You can also include images in this folder and reference them in the markdown. Each image must be less than
-512 kb in size, and the combined size of all images must be less than 1 MB.
--->
-
 ## How it works
 
-Explain how your project works
+The controller streams a 48-tick, 128×64 monochrome animation into SSD1306 display RAM. It computes eight vertical pixels per byte, starting with the top pixel in bit zero. The pixel generator is the 960-byte asset version implemented as fixed logic. Clock the project at 8 MHz. The register transfer logic uses a 1 µs enable, a nominal 333 kHz SCL during contiguous bits, and an 80 ms frame period. The master samples ACK and supports clock stretching. A NACK restarts panel initialization and the animation at the next frame slot.
 
 ## How to test
 
-Explain how to use your project
+Select the project and supply an 8 MHz clock. Assert rst_n low, then release it. The panel reset output stays low for about 1 ms after release. The first I²C transaction starts at 80 ms and the first pixel frame at 160 ms.
 
 ## External hardware
 
-List external hardware used in your project (e.g. PMOD, LED display, etc), if any
+Use a 128×64 SSD1306 module with an internal charge pump and 7-bit I²C address 0x3c. Connect uio[0] to SDA and uio[1] to SCL, with external pull-ups to the appropriate I/O voltage. Connect uo[0] to the active-low panel reset if exposed. Use a common ground.
