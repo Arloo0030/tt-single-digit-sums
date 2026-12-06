@@ -13,7 +13,7 @@
 
   "//": "PL_TARGET_DENSITY_PCT - You can increase this if Global Placement fails with error GPL-0302.",
   "//": "Users have reported that values up to 80 worked well for them.",
-  "PL_TARGET_DENSITY_PCT": 50,
+  "PL_TARGET_DENSITY_PCT": 60,
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 20ns == 50MHz.",
@@ -21,19 +21,12 @@
   "SYNTH_STRATEGY": "AREA 0",
   "PNR_SDC_FILE": "dir::implementation.sdc",
   "SIGNOFF_SDC_FILE": "dir::signoff.sdc",
-  "RSZ_CORNERS": ["max_ss_125C_3v00"],
-  "CTS_CORNERS": ["max_ss_125C_3v00"],
-  "RUN_POST_GRT_DESIGN_REPAIR": true,
-  "GRT_ADJUSTMENT": 0.20,
-  "DESIGN_REPAIR_MAX_SLEW_PCT": 5,
-  "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 5,
-  "CTS_SINK_CLUSTERING_SIZE": 8,
-  "CTS_SINK_CLUSTERING_MAX_DIAMETER": 70,
-  "CTS_DISTANCE_BETWEEN_BUFFERS": 65,
-  "CTS_OBSTRUCTION_AWARE": true,
-  "CTS_MAX_CAP": 0.12,
-  "CTS_MAX_SLEW": 1.8,
-  "EXTRA_EXCLUDED_CELLS": ["*__dly*"],
+  "meta": {
+    "flow": "Classic",
+    "substituting_steps": {
+      "+OpenROAD.ResizerTimingPostGRT": "OLED.RepairLoads"
+    }
+  },
 
   "//": "Hold slack margin - Increase them in case you are getting hold violations.",
   "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1,
