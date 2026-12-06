@@ -119,13 +119,24 @@ set sizes [open [file join [file dirname [info script]] routed_loads.tsv]]
 set applied 0
 foreach line [split [read $sizes] "\n"] {
     if {$line eq "" || [string match "#*" $line]} {continue}
-    lassign $line name family minimum
+    lassign $line name family minimum isolate
     set inst [$block findInst $name]
     if {$inst eq "NULL"} {continue}
     set stem gf180mcu_fd_sc_mcu7t5v0__${family}
     if {![regexp {^(.*)_([0-9]+)$} [[$inst getMaster] getName] -> current size]} {continue}
     if {$current eq $stem && $size < $minimum} {
         incr applied [resize_driver $inst ${stem}_$minimum]
+    }
+    if {$current eq $stem && $isolate eq "split"} {
+        foreach term [$inst getITerms] {
+            if {[$term getIoType] ne "OUTPUT"} {continue}
+            set net [$term getNet]
+            lassign [endpoints $net] driver sinks
+            if {[llength $sinks]} {
+                add_branch $net $driver $sinks [expr {$family eq "clkbuf"}]
+                incr applied
+            }
+        }
     }
 }
 close $sizes
