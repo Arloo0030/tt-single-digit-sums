@@ -132,8 +132,9 @@ foreach line [split [read $sizes] "\n"] {
             if {[$term getIoType] ne "OUTPUT"} {continue}
             set net [$term getNet]
             lassign [endpoints $net] driver sinks
-            if {[llength $sinks]} {
-                add_branch $net $driver $sinks [expr {$family eq "clkbuf"}]
+            set sinks [lsort -integer -index 0 $sinks]
+            for {set i 0} {$i < [llength $sinks]} {incr i 4} {
+                add_branch $net $driver [lrange $sinks $i [expr {$i+3}]] [expr {$family eq "clkbuf"}]
                 incr applied
             }
         }
