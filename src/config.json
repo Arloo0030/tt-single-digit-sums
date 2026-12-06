@@ -24,7 +24,8 @@
   "meta": {
     "flow": "Classic",
     "substituting_steps": {
-      "+OpenROAD.ResizerTimingPostGRT": "OLED.RepairLoads"
+      "+OpenROAD.ResizerTimingPostGRT": "OLED.RepairLoads",
+      "+OpenROAD.DetailedRouting": "OLED.RepairExtractedLoads"
     }
   },
 
