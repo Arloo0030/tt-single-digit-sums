@@ -1,37 +1,81 @@
 name: gds
-
-on:
-  push:
-  workflow_dispatch:
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
 
 jobs:
   gds:
-    # Skip the template's auto-generated initial commit (info.yaml is still a placeholder)
-    if: ${{ !(github.event.created && github.ref_name == github.event.repository.default_branch && github.event.head_commit.message == 'Initial commit') }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      PDK: gf180mcuD
+      PDK_ROOT: ${{ github.workspace }}/.ciel
+      PDK_VERSION: 1689ac3f2dc763876eaf967227c7dfe831b031ae
     steps:
-      - name: checkout repo
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
+      # Submodule revisions of TinyTapeout/tinytapeout-gf-26f at aa1485e.
+      - uses: actions/checkout@v6
         with:
-          submodules: recursive
-
-      - name: Build GDS
-        uses: TinyTapeout/tt-gds-action@ttgf26c
+          repository: TinyTapeout/tt-support-tools
+          ref: 76fd03a5b3f83f2dedb358d35bf6daa1874f5e4c
+          path: tt
+      - uses: actions/checkout@v6
         with:
-          pdk: gf180mcuD
+          repository: TinyTapeout/tt-multiplexer
+          ref: aab1e278ef8e10eaa78b30369438c86107d02a8b
+          path: mux
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            extra-substituters = https://nix-cache.fossi-foundation.org
+            extra-trusted-public-keys = nix-cache.fossi-foundation.org:3+K59iFwXqKsL7BNu6Guy0v+uTlwsxYQxjspXzqLYQs=
+      - name: Configure GF26f 1x2 tile
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          pip install -r tt/requirements.txt ciel==2.5.0
+          ciel enable --pdk gf180mcu "$PDK_VERSION" -l default -l gf180mcu_ocd_io
+          ./tt/tt_tool.py --create-user-config --pdk "$PDK"
+      - name: Synthesize, place, route and extract
+        run: |
+          mkdir -p runs/wokwi
+          nix-shell mux/shell.nix --run 'python -m librelane --manual-pdk --pdk-root "$PDK_ROOT" --pdk "$PDK" --run-tag wokwi --force-run-dir runs/wokwi --hide-progress-bar src/config_merged.json'
+      - name: Report routed dimensions and timing
+        if: always() && hashFiles('runs/wokwi/final/metrics.json') != ''
+        run: |
+          final=runs/wokwi/final
+          grep -E '^(UNITS DISTANCE MICRONS|DIEAREA)' "$final"/def/*.def | tee -a "$GITHUB_STEP_SUMMARY"
+          jq 'with_entries(select(.key | test("^(design__instance__area|timing__setup__ws|timing__hold__ws|route__drc_errors|design__.*violation__count)$")))' "$final/metrics.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: GF26f-OLED-1x2
+          path: |
+            runs/wokwi/final
+            src/config_merged.json
+      - name: GF26f project precheck
+        working-directory: tt/precheck
+        run: |
+          final="$GITHUB_WORKSPACE/runs/wokwi/final"
+          package="$GITHUB_WORKSPACE/precheck-input"
+          mkdir -p "$package"
+          cp "$final"/gds/*.gds "$final"/lef/*.lef "$package/"
+          cp "$final"/pnl/*.pnl.v "$package/tt_um_nightheron_oled_duet.v"
+          nix-shell --run 'python precheck.py --gds "$GITHUB_WORKSPACE"/precheck-input/*.gds --tech "$PDK"'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: precheck_reports
+          path: tt/precheck/reports
 
-  precheck:
-    needs: gds
+  pin-level-test:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
-      - name: Run Tiny Tapeout Precheck
-        uses: TinyTapeout/tt-gds-action/precheck@ttgf26c
-
-  viewer:
-    needs: gds
-    runs-on: ubuntu-24.04
-    permissions:
-      pages: write      # to deploy to Pages
-      id-token: write   # to verify the deployment originates from an appropriate source
-    steps:
-      - uses: TinyTapeout/tt-gds-action/viewer@ttgf26c
+      - uses: actions/checkout@v6
+      - run: sudo apt-get update -qq && sudo apt-get install -y iverilog
+      - run: python3 test/run_bus_test.py
