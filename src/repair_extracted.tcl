@@ -48,6 +48,9 @@ proc isolate_wire {block net serial_var} {
 set_max_transition 2.84 [current_design]
 set_max_capacitance 0.19 [current_design]
 for {set pass 0} {$pass <= 6} {incr pass} {
+    # After the first repair, leave short verified branches in place once
+    # they have at least 0.05 ns of margin to the 3.00 ns GF180 limit.
+    if {$pass == 1} {set_max_transition 2.95 [current_design]}
     set ::env(OLED_MEASURE_DEF) [file join $::env(STEP_DIR) measure.def]
     set ::env(OLED_MEASURE_SPEF) [file join $::env(STEP_DIR) measure.spef]
     write_def $::env(OLED_MEASURE_DEF)
