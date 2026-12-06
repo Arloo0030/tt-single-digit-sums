@@ -1,42 +1,51 @@
-# Tiny Tapeout project information (Wokwi project)
+# Tiny Tapeout project information
 project:
-  wokwi_id: "482645083365722113" # Set this to the ID of your Wokwi project (the number from the project's URL)
-  title: "Single Digit Sums Copy" # Project title
-  author: "Ailuo" # Your name
-  discord: "" # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description: "Adds the selected values 1 through 8 and displays single-digit sums on a seven-segment display." # One line description of what your project does
-  language: "Wokwi" # other examples include SystemVerilog, Amaranth, VHDL, etc
-  clock_hz: 0 # Clock frequency in Hz (or 0 if not applicable)
+  title:        "Night Heron OLED Duet"      # Project title
+  author:       "Night-Heron-code"      # Your name
+  discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
+  description:  "Streaming 128x64 SSD1306 I2C controller with built-in duet animation"      # One line description of what your project does
+  language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
+  clock_hz:     8000000       # Clock frequency in Hz (or 0 if not applicable)
 
   # How many tiles your design occupies? A single tile is about 340x160 uM.
-  tiles: "1x2" # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 3x4 or 4x4
+  tiles: "1x2"          # GF26f two-tile layout
+
+  # Your top module name must start with "tt_um_". Make it unique by including your github username:
+  top_module:  "tt_um_nightheron_oled_duet"
+
+  # List your project's source files here.
+  # Source files must be in ./src and you must list each source file separately, one per line.
+  # Don't forget to also update `PROJECT_SOURCES` in test/Makefile.
+  source_files:
+    - "project.v"
+    - "duet_pixel.v"
 
 # The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
 # This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).
 pinout:
   # Inputs
-  ui[0]: "Select 1 (active high)"
-  ui[1]: "Select 2 (active high)"
-  ui[2]: "Select 3 (active high)"
-  ui[3]: "Select 4 (active high)"
-  ui[4]: "Select 5 (active high)"
-  ui[5]: "Select 6 (active high)"
-  ui[6]: "Select 7 (active high)"
-  ui[7]: "Select 8 (active high)"
+  ui[0]: ""
+  ui[1]: ""
+  ui[2]: ""
+  ui[3]: ""
+  ui[4]: ""
+  ui[5]: ""
+  ui[6]: ""
+  ui[7]: ""
 
   # Outputs
-  uo[0]: "Segment A (active high)"
-  uo[1]: "Segment B (active high)"
-  uo[2]: "Segment C (active high)"
-  uo[3]: "Segment D (active high)"
-  uo[4]: "Segment E (active high)"
-  uo[5]: "Segment F (active high)"
-  uo[6]: "Segment G (active high)"
-  uo[7]: "Decimal point (always low)"
+  uo[0]: "OLED RES# (active low)"
+  uo[1]: ""
+  uo[2]: ""
+  uo[3]: ""
+  uo[4]: ""
+  uo[5]: ""
+  uo[6]: ""
+  uo[7]: ""
 
   # Bidirectional pins
-  uio[0]: ""
-  uio[1]: ""
+  uio[0]: "SDA (open drain)"
+  uio[1]: "SCL (open drain)"
   uio[2]: ""
   uio[3]: ""
   uio[4]: ""
