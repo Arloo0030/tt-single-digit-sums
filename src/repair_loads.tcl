@@ -113,4 +113,22 @@ for {set pass 0} {$pass < 6} {incr pass} {
     if {!$changed} {break}
     if {$pass == 5} {repair_route}
 }
+# Global-route RC misses some detailed-route loads. Apply extracted minimum
+# sizes only when both the instance and its logic family still match.
+set sizes [open [file join [file dirname [info script]] routed_loads.tsv]]
+set applied 0
+foreach line [split [read $sizes] "\n"] {
+    if {$line eq "" || [string match "#*" $line]} {continue}
+    lassign $line name family minimum
+    set inst [$block findInst $name]
+    if {$inst eq "NULL"} {continue}
+    set stem gf180mcu_fd_sc_mcu7t5v0__${family}
+    if {![regexp {^(.*)_([0-9]+)$} [[$inst getMaster] getName] -> current size]} {continue}
+    if {$current eq $stem && $size < $minimum} {
+        incr applied [resize_driver $inst ${stem}_$minimum]
+    }
+}
+close $sizes
+puts "Applied $applied extracted driver size corrections"
+if {$applied} {repair_route}
 write_views
