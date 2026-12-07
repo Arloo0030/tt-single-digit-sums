@@ -17,7 +17,7 @@ jobs:
         run: |
           pip install klayout
           python3 test/check_floorplan.py runs/wokwi/final/def/*.def runs/wokwi/final/gds/*.gds --cell-lef "$(find "$HOME" "$GITHUB_WORKSPACE" -path '*/libs.ref/gf180mcu_fd_sc_mcu7t5v0/lef/*.lef' -print -quit)"
-          grep -Fq 'RECT 297 17 329 53' tt_submission/*.lef
+          grep -Fq 'RECT 297 3 329 39' tt_submission/*.lef
       - name: Archive the physical measurements
         if: always()
         uses: actions/upload-artifact@v7

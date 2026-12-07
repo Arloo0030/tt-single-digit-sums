@@ -48,7 +48,7 @@ on the existing supply grid. The macro has one supply domain.
 
 The GF26f macro is 346.640 × 325.360 µm with origin at the lower left.
 Use the LEF generated with the matching GDS. The pin and supply shapes use
-the GF26f 1×2 template. The Metal4 obstruction from (297,17) to (329,53) µm
+the GF26f 1×2 template. The Metal4 obstruction from (297,3) to (329,39) µm
 protects the artwork and its 1 µm routing guard. The drawing itself uses
 electrically isolated Metal4 with no vias or ports. Viewed from above with
 the LEF origin at lower left, the original night heron faces right.

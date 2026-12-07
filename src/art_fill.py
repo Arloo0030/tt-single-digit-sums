@@ -14,12 +14,12 @@ def fill(source, destination):
     layout.read(str(source))
     metal = layout.layer(46, 0)
     top = layout.top_cell()
-    box = db.Box(*(round(v/layout.dbu) for v in (298, 18, 328, 52)))
+    box = db.Box(*(round(v/layout.dbu) for v in (298, 4, 328, 38)))
     if not (db.Region(top.begin_shapes_rec_touching(metal, box)) & db.Region(box)).is_empty():
         raise ValueError("Metal4 already occupies the art window")
     top.shapes(metal).insert(art_region(db, layout.dbu))
     shapes = layout.top_cell().shapes(layout.layer(22, 4))  # GF180 COMP_Dummy
-    for row, y in enumerate((24, 32, 40)):
+    for row, y in enumerate((10, 18, 26)):
         for x in (304, 312):
             x += (row % 2) * 1.6
             shapes.insert(db.Box(*(round(v/layout.dbu) for v in (x, y, x+5, y+5))))

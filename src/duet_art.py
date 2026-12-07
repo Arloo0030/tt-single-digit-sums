@@ -9,6 +9,6 @@ def art_region(db, dbu):
         for col, pixel in enumerate(pixels):
             if pixel == "#":
                 x = 300.0 + col * 0.90
-                y = 24.0 + (len(rows) - 1 - row) * 0.90
+                y = 10.0 + (len(rows) - 1 - row) * 0.90
                 region.insert(db.Box(*(round(v / dbu) for v in (x, y, x+0.90, y+0.90))))
     return region.merged()

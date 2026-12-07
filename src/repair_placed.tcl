@@ -14,7 +14,9 @@ if {$::env(DESIGN_REPAIR_TIE_FANOUT)} {
     repair_tie_fanout -separation $::env(DESIGN_REPAIR_TIE_SEPARATION) $::env(SYNTH_TIEHI_CELL)
 }
 duet::repair prects
-global_placement -density 0.83 -routability_driven
+global_placement -density 0.97 -routability_driven
+source [file join [file dirname [info script]] functional_regions.tcl]
+duet_pack_rows [ord::get_db_block] [file dirname [info script]]
 source $::env(SCRIPTS_DIR)/openroad/common/dpl.tcl
 unset_dont_touch_objects
 estimate_parasitics -placement

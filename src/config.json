@@ -13,13 +13,14 @@
 
   "//": "PL_TARGET_DENSITY_PCT - You can increase this if Global Placement fails with error GPL-0302.",
   "//": "Users have reported that values up to 80 worked well for them.",
-  "PL_TARGET_DENSITY_PCT": 85,
+  "PL_TARGET_DENSITY_PCT": 93,
   "SYNTH_HIERARCHY_MODE": "keep",
   "SYNTH_STRATEGY": "AREA 0",
   "meta": {
     "flow": "Classic",
     "substituting_steps": {
       "+OpenROAD.DetailedRouting": "OLED.RepairExtractedLoads",
+      "+Odb.ApplyDEFTemplate": "Duet.PreplaceDrivers",
       "OpenROAD.CTS": "Duet.PlaceClockTree",
       "OpenROAD.RepairDesignPostGPL": "Duet.RepairPlaced",
       "OpenROAD.RepairDesignPostGRT": "Duet.RepairRouted",
@@ -30,10 +31,11 @@
   "PNR_SDC_FILE": "dir::implementation.sdc",
   "SIGNOFF_SDC_FILE": "dir::signoff.sdc",
 
-  "FP_OBSTRUCTIONS": [[298, 18, 328, 52]],
-  "ROUTING_OBSTRUCTIONS": [["Metal4", 297, 17, 329, 53]],
+  "FP_OBSTRUCTIONS": [[298, 4, 328, 38]],
+  "ROUTING_OBSTRUCTIONS": [["Metal4", 297, 3, 329, 39]],
   "RUN_POST_GRT_DESIGN_REPAIR": true,
   "GRT_ADJUSTMENT": 0.20,
+  "RT_MIN_LAYER": "Metal1",
   "RSZ_CORNERS": ["max_ss_125C_3v00"],
   "EXTRA_EXCLUDED_CELLS": ["*__dly*"],
   "CTS_CORNERS": ["max_ss_125C_3v00"],

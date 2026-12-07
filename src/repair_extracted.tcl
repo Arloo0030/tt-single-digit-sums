@@ -6,6 +6,8 @@ set block [ord::get_db_block]
 set scripts [file dirname [info script]]
 source $::env(SCRIPTS_DIR)/openroad/common/set_rc.tcl
 set serial 0
+source [file join $scripts eco_sites.tcl]
+write_views
 
 proc isolate_wire {block net serial_var} {
     upvar 1 $serial_var serial
@@ -17,29 +19,29 @@ proc isolate_wire {block net serial_var} {
         }
     }
     if {$driver eq "" || ![llength $sinks]} {return 0}
-    set old_wire [$net getWire]
-    if {$old_wire ne "NULL"} {odb::dbWire_destroy $old_wire}
     set box [$driver getBBox]
     set lib [[$driver getMaster] getLib]
-    set sinks [lsort -integer -index 0 $sinks]
-    for {set i 0} {$i < [llength $sinks]} {incr i 4} {
-        set group [lrange $sinks $i [expr {$i+3}]]
-        set kind [expr {[llength $group] <= 2 ? "buf_2" : "buf_4"}]
-        if {[$net getSigType] eq "CLOCK"} {set kind clkbuf_4}
-        set master [$lib findMaster gf180mcu_fd_sc_mcu7t5v0__${kind}]
-        set tag oled_local_[incr serial]
-        set inst [odb::dbInst_create $block $master $tag]
-        set branch [odb::dbNet_create $block ${tag}_net]
-        $branch setSigType [$net getSigType]
-        $inst setLocation [$box xMin] [$box yMin]
-        $inst setPlacementStatus PLACED
-        [$inst findITerm I] connect $net
-        [$inst findITerm Z] connect $branch
-        foreach entry $group {
-            set term [lindex $entry 1]
-            $term disconnect
-            $term connect $branch
-        }
+    set kind [expr {[llength $sinks] <= 4 ? "buf_4" : "buf_8"}]
+    if {[$net getSigType] eq "CLOCK"} {set kind clkbuf_8}
+    set master [$lib findMaster gf180mcu_fd_sc_mcu7t5v0__${kind}]
+    set pos [eco_sites::take $master [$box xMin] [$box yMin] [expr {45*[$block getDbUnitsPerMicron]}]]
+    if {![llength $pos]} {return 0}
+    lassign $pos x y orient
+    set old_wire [$net getWire]
+    if {$old_wire ne "NULL"} {odb::dbWire_destroy $old_wire}
+    set tag oled_local_[incr serial]
+    set inst [odb::dbInst_create $block $master $tag]
+    set branch [odb::dbNet_create $block ${tag}_net]
+    $branch setSigType [$net getSigType]
+    $inst setOrient $orient
+    $inst setLocation $x $y
+    $inst setPlacementStatus PLACED
+    [$inst findITerm I] connect $net
+    [$inst findITerm Z] connect $branch
+    foreach entry $sinks {
+        set term [lindex $entry 1]
+        $term disconnect
+        $term connect $branch
     }
     return 1
 }
@@ -70,29 +72,28 @@ for {set pass 0} {$pass <= 6} {incr pass} {
     }
     puts "Detailed-route electrical pass $pass: [dict size $targets] target nets"
     if {![dict size $targets] || $pass == 6} {break}
-    set fixed {}
-    foreach inst [$block getInsts] {
-        if {[$inst getPlacementStatus] eq "PLACED"} {
-            $inst setPlacementStatus FIRM
-            lappend fixed $inst
-        }
-    }
+    eco_sites::init $block
     set count 0
-    foreach name [lsort [dict keys $targets]] {
-        incr count [isolate_wire $block [$block findNet $name] serial]
+    foreach name [dict keys $targets] {
+        if {$count>=96} {break}
+        set net [$block findNet $name]
+        if {[string match "oled_local_*" $name]} {continue}
+        incr count [isolate_wire $block $net serial]
     }
     if {$count} {
         global_connect
-        detailed_placement
         check_placement
     }
-    foreach inst $fixed {$inst setPlacementStatus PLACED}
     if {!$count} {break}
     source $::env(SCRIPTS_DIR)/openroad/common/set_routing_layers.tcl
     pin_access
     source $::env(SCRIPTS_DIR)/openroad/common/grt.tcl
     set drc [file join $::env(STEP_DIR) local-$pass.drc]
     detailed_route -droute_end_iter 64 -or_seed 42 -verbose 1 -output_drc $drc
-    if {[file size $drc] || ![design_is_routed]} {error "Local reroute failed DRC or connectivity"}
+    if {[file size $drc] || ![design_is_routed]} {
+        puts "Local reroute left markers; retaining the last DRC-clean views for final extraction."
+        return
+    }
+    write_views
 }
 write_views

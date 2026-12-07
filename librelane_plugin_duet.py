@@ -8,6 +8,15 @@ from librelane.steps.openroad import CTS, OpenROADStep, RepairDesignPostGPL, Rep
 
 
 @Step.factory.register()
+class PreplaceDrivers(OpenROADStep):
+    id = "Duet.PreplaceDrivers"
+    name = "Apply measured driver strengths before cell placement"
+
+    def get_script_path(self):
+        return str(Path(__file__).resolve().parent / "src" / "preplace_drivers.tcl")
+
+
+@Step.factory.register()
 class ReleasePlacementFence(OpenROADStep):
     id = "Duet.ReleasePlacementFence"
     name = "Release controller fence after global placement"
@@ -76,7 +85,7 @@ class ProtectArtLEF(Step):
 
     def run(self, state_in, **kwargs):
         source = Path(state_in[DesignFormat.LEF])
-        text, count = re.subn(r"(?m)^  OBS[ \t]*$", "  OBS\n      LAYER Metal4 ;\n        RECT 297 17 329 53 ;", source.read_text())
+        text, count = re.subn(r"(?m)^  OBS[ \t]*$", "  OBS\n      LAYER Metal4 ;\n        RECT 297 3 329 39 ;", source.read_text())
         if count != 1:
             raise ValueError("Expected one macro obstruction section")
         dest = Path(self.step_dir) / source.name

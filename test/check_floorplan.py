@@ -1,4 +1,4 @@
-"""Audit a routed GF26d DEF and GDS. Requires the klayout Python package."""
+"""Audit the GF26f 1x2 routed macro and its Metal4 mask."""
 import argparse
 import json
 import re
@@ -9,8 +9,9 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from duet_art import art_region
 
-ART = (298, 18, 328, 52)
-FENCE = (4, 4, 140, 156)
+ART = (298, 4, 328, 38)
+REGIONS = {"mcu": (4, 4, 141, 321), "font": (215, 218, 342, 321),
+           "animation": (215, 4, 342, 172)}
 
 def inside(bounds, window):
     return all((bounds[0] >= window[0], bounds[1] >= window[1],
@@ -54,16 +55,17 @@ def run(def_file, gds_file, group_def=None, cell_lef=None):
         bounds=(llx,lly,llx+width,lly+height)
         comp[name]=bounds
         if overlaps(bounds, ART):crossing.append(name)
-    groups = re.search(r'\nGROUPS \d+ ;(.*?)END GROUPS',group_def.read_text() if group_def else text,re.S)
-    names = re.search(r'- control_logic\s+(.*?)\s*\+ REGION',groups[1],re.S) if groups else None
-    members = names[1].split() if names else []
-    outside = [n for n in members if n not in comp or not inside(comp[n], FENCE)]
-    picture = [n for n in comp if n.startswith('picture')]
+    zones = {name: {"instances": 0, "outside": 0} for name in REGIONS}
+    for n, bounds in comp.items():
+        zone = ("font" if n.startswith("host/font/") else "mcu" if n.startswith("host/")
+                else "animation" if n.startswith("picture/") else None)
+        if zone:
+            zones[zone]["instances"] += 1
+            zones[zone]["outside"] += int(not inside(bounds, REGIONS[zone]))
     mismatch = clipped ^ art_region(db, layout.dbu)
     return dict(top=top.name, art_rectangle_um=ART, metal4_area_in_window_um2=clipped.area()*layout.dbu**2,
                 art_xor_um2=mismatch.area()*layout.dbu**2,
-                overlapping_instances=crossing, control_members=len(members), control_outside=outside,
-                picture_instances=len(picture), picture_overlapping_controller=sum(overlaps(comp[n],FENCE) for n in picture))
+                overlapping_instances=crossing, regions=zones)
 
 if __name__=='__main__':
     p=argparse.ArgumentParser()
@@ -76,5 +78,6 @@ if __name__=='__main__':
     print(json.dumps(result,indent=2))
     if not re.search(r'DIEAREA\s+\( 0 0 \) \( 693280 650720 \)',a.routed_def.read_text()):
         raise ValueError("Expected GF26f digital 1x2 dimensions")
-    if result['art_xor_um2'] or result['overlapping_instances'] or not result['picture_instances']:
+    if result['art_xor_um2'] or result['overlapping_instances'] or any(
+            not z['instances'] for z in result['regions'].values()):
         raise SystemExit(1)
