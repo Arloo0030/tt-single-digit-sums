@@ -13,6 +13,21 @@ jobs:
         with:
           pdk: gf180mcuD
           tools-ref: 76fd03a5b3f83f2dedb358d35bf6daa1874f5e4c
+      - name: Verify saved layout and macro abstract
+        run: |
+          pip install klayout
+          python3 test/check_floorplan.py runs/wokwi/final/def/*.def runs/wokwi/final/gds/*.gds --cell-lef "$(find "$HOME" "$GITHUB_WORKSPACE" -path '*/libs.ref/gf180mcu_fd_sc_mcu7t5v0/lef/*.lef' -print -quit)"
+          grep -Fq 'RECT 297 17 329 53' tt_submission/*.lef
+      - name: Archive the physical measurements
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: physical-evidence
+          path: |
+            runs/wokwi/final
+            runs/wokwi/*/state_out.json
+            runs/wokwi/*/*.log
+            runs/wokwi/*/max_ss_125C_3v00/checks.rpt
       - name: Verify extracted electrical limits and timing
         run: |
           jq -e '
@@ -34,4 +49,5 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - run: sudo apt-get update -qq && sudo apt-get install -y iverilog
+      - run: python3 test/run_host_test.py
       - run: python3 test/run_bus_test.py

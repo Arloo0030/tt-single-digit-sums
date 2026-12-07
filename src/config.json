@@ -13,21 +13,44 @@
 
   "//": "PL_TARGET_DENSITY_PCT - You can increase this if Global Placement fails with error GPL-0302.",
   "//": "Users have reported that values up to 80 worked well for them.",
-  "PL_TARGET_DENSITY_PCT": 60,
+  "PL_TARGET_DENSITY_PCT": 85,
+  "SYNTH_HIERARCHY_MODE": "keep",
+  "SYNTH_STRATEGY": "AREA 0",
+  "meta": {
+    "flow": "Classic",
+    "substituting_steps": {
+      "+OpenROAD.DetailedRouting": "OLED.RepairExtractedLoads",
+      "OpenROAD.CTS": "Duet.PlaceClockTree",
+      "OpenROAD.RepairDesignPostGPL": "Duet.RepairPlaced",
+      "OpenROAD.RepairDesignPostGRT": "Duet.RepairRouted",
+      "+KLayout.StreamOut": "Duet.FillArtWindow",
+      "+Magic.WriteLEF": "Duet.ProtectArtLEF"
+    }
+  },
+  "PNR_SDC_FILE": "dir::implementation.sdc",
+  "SIGNOFF_SDC_FILE": "dir::signoff.sdc",
+
+  "FP_OBSTRUCTIONS": [[298, 18, 328, 52]],
+  "ROUTING_OBSTRUCTIONS": [["Metal4", 297, 17, 329, 53]],
+  "RUN_POST_GRT_DESIGN_REPAIR": true,
+  "GRT_ADJUSTMENT": 0.20,
+  "RSZ_CORNERS": ["max_ss_125C_3v00"],
+  "EXTRA_EXCLUDED_CELLS": ["*__dly*"],
+  "CTS_CORNERS": ["max_ss_125C_3v00"],
+  "CTS_ROOT_BUFFER": "gf180mcu_fd_sc_mcu7t5v0__clkbuf_4",
+  "CTS_CLK_BUFFERS": ["gf180mcu_fd_sc_mcu7t5v0__clkbuf_2", "gf180mcu_fd_sc_mcu7t5v0__clkbuf_4", "gf180mcu_fd_sc_mcu7t5v0__clkbuf_8"],
+  "CTS_SINK_CLUSTERING_SIZE": 8,
+  "CTS_SINK_CLUSTERING_MAX_DIAMETER": 70,
+  "CTS_DISTANCE_BETWEEN_BUFFERS": 65,
+  "CTS_OBSTRUCTION_AWARE": true,
+  "CTS_MAX_CAP": 0.12,
+  "CTS_MAX_SLEW": 1.8,
+  "DESIGN_REPAIR_MAX_SLEW_PCT": 5,
+  "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 5,
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 20ns == 50MHz.",
   "CLOCK_PERIOD": 125,
-  "SYNTH_STRATEGY": "AREA 0",
-  "PNR_SDC_FILE": "dir::implementation.sdc",
-  "SIGNOFF_SDC_FILE": "dir::signoff.sdc",
-  "meta": {
-    "flow": "Classic",
-    "substituting_steps": {
-      "+OpenROAD.ResizerTimingPostGRT": "OLED.RepairLoads",
-      "+OpenROAD.DetailedRouting": "OLED.RepairExtractedLoads"
-    }
-  },
 
   "//": "Hold slack margin - Increase them in case you are getting hold violations.",
   "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1,

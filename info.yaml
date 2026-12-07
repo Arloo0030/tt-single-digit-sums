@@ -1,14 +1,14 @@
 # Tiny Tapeout project information
 project:
-  title:        "Night Heron OLED Duet"      # Project title
+  title:        "Night Heron OLED"      # Project title
   author:       "Night-Heron-code"      # Your name
   discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description:  "Streaming 128x64 SSD1306 I2C controller with built-in duet animation"      # One line description of what your project does
+  description:  "Streaming 128x64 SSD1306 I2C controller with heron animation and ASCII font"      # One line description of what your project does
   language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
   clock_hz:     8000000       # Clock frequency in Hz (or 0 if not applicable)
 
   # How many tiles your design occupies? A single tile is about 340x160 uM.
-  tiles: "1x2"          # GF26f two-tile layout
+  tiles: "1x2"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 3x4 or 4x4
 
   # Your top module name must start with "tt_um_". Make it unique by including your github username:
   top_module:  "tt_um_nightheron_oled_duet"
@@ -19,6 +19,11 @@ project:
   source_files:
     - "project.v"
     - "duet_pixel.v"
+    - "host_regs.v"
+    - "byte_store.v"
+    - "i2c_target.v"
+    - "ascii_rom.v"
+    - "costume_rom.v"
 
 # The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
 # This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).
@@ -46,8 +51,8 @@ pinout:
   # Bidirectional pins
   uio[0]: "SDA (open drain)"
   uio[1]: "SCL (open drain)"
-  uio[2]: ""
-  uio[3]: ""
+  uio[2]: "MCU SDA (open drain)"
+  uio[3]: "MCU SCL"
   uio[4]: ""
   uio[5]: ""
   uio[6]: ""

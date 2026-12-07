@@ -22,9 +22,9 @@ def reference_pages(asset):
         banks.append(bank)
     assert cursor == len(asset) == 960
     for j in range(48):
-        slots, bird, kitty = ticks[3*j:3*j+3]
+        slots, bird, cat = ticks[3*j:3*j+3]
         frame = bytearray(1024)
-        for a, delta in enumerate((bird, kitty)):
+        for a, delta in enumerate((bird, cat)):
             ox = 64*a + 2*(base[2*a]+(delta >> 4)-8)
             oy = 2*(base[2*a+1]+(delta & 15)-8)
             for half in range(2):
@@ -48,8 +48,8 @@ def main():
         (path/'golden.hex').write_text(''.join(f'{n:02x}\n' for n in reference_pages((test/'costume.bin').read_bytes())))
         commands = 'ae d5 80 a8 3f d3 00 40 8d 14 20 00 a1 c8 da 12 81 7f d9 f1 db 40 a4 a6 21 00 7f 22 00 07 af'
         (path/'init.hex').write_text(commands.replace(' ','\n')+'\n')
-        subprocess.run(['iverilog','-g2012','-s','bus_test','-o','sim.vvp',str(test/'bus_test.v'),
-                        str(ROOT/'src/project.v'),str(ROOT/'src/duet_pixel.v')],cwd=tmp,check=True)
+        subprocess.run(['iverilog','-g2012','-DDUET_RTL_SIM','-s','bus_test','-o','sim.vvp',str(test/'bus_test.v'),
+                        *map(str,sorted((ROOT/'src').glob('*.v')))],cwd=tmp,check=True)
         subprocess.run(['vvp','sim.vvp'],cwd=tmp,check=True)
 
 if __name__=='__main__':

@@ -1,5 +1,14 @@
-# Night Heron OLED Duet on GF26f
+# Night Heron OLED
 
-This experimental branch routes the complete SSD1306 controller and its 48-frame animation in a 1x2 tile at 8 MHz. The Verilog and pin-level regression come from [the original OLED design](https://github.com/Night-Heron-code/ttgf-oled-duet/tree/d9efda02274928666c81e81de052aed511ba57f8). Placement uses the GF26f 1x2 template without the original single-tile artwork or region constraints.
+GF26f 1×2, 8 MHz. The MCU reads 95 ASCII glyphs, 48 decoded frames or the
+960-byte source asset from I²C target 0x42. An independent I²C master plays
+the heron and bow-wearing kitten on an SSD1306 at 0x3C. The Metal4 artwork
+depicts the original night heron.
 
-See [the pinout](info.yaml) and [display setup](docs/info.md). Run `python3 test/run_bus_test.py` with Icarus Verilog on PATH to check the I²C bytes for all frames, loopback to frame zero, clock stretching, and recovery after NACK.
+* [Datasheet and wiring](docs/info.md)
+* [MCU register protocol](docs/gf26f-1x2-i2c.md)
+* [Partition plan and macro integration](docs/gf26f-dual-floorplan.md)
+
+The ROM and 5-column glyphs can be regenerated with
+`python test/generate_resource_rom.py`. Run `python test/run_host_test.py`
+and `python test/run_bus_test.py` with Icarus Verilog on PATH.

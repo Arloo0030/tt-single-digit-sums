@@ -12,9 +12,11 @@ module tt_um_nightheron_oled_duet (
 
     reg sda_low, scl_low, panel_reset_n;
     assign uio_out = 8'b0;
-    assign uio_oe = {6'b0, scl_low, sda_low} & {8{rst_n && ena}};
-    assign uo_out = {7'b0, panel_reset_n && rst_n && ena};
-    wire _unused = &{1'b0, ui_in, uio_in[7:2]};
+    wire host_sda_low;
+    wire isolated;
+    assign uio_oe = {5'b0, host_sda_low, scl_low && !isolated, sda_low && !isolated} & {8{rst_n && ena}};
+    assign uo_out = {7'b0, panel_reset_n && rst_n && ena && !isolated};
+    wire _unused = &{1'b0, ui_in, uio_in[7:4]};
 
     // At 8 MHz each enable is 1 us. 80,000 enables give a 12.5 Hz frame clock.
     reg [2:0] prescaler;
@@ -25,7 +27,7 @@ module tt_um_nightheron_oled_duet (
     reg [9:0] address;
     reg [2:0] row_bit;
     wire pixel;
-    duet_pixel picture(.tick(tick), .x(address[6:0]), .y({address[9:7],row_bit}), .pixel(pixel));
+
 
     function [7:0] init_byte(input [4:0] index);
         begin
@@ -58,21 +60,69 @@ module tt_um_nightheron_oled_duet (
     reg [1:0] role;
     reg [7:0] shift;
     reg [4:0] cmd_index;
-    reg configured;
+    reg configured, playing, waiting_window, waiting_packet, failed;
+    reg [3:0] packet_index;
+    wire play, pause, window, send_packet;
+    wire [4:0] packet_length;
+    wire [7:0] packet_byte;
+    wire [6:0] x0,x1;
+    wire [2:0] p0,p1;
+    wire [5:0] resource_frame, first_frame;
+    wire [10:0] cursor;
+    reg [2:0] resource_row;
+    reg [7:0] frame_byte;
+    wire select_raw;
+    wire refill_frame;
+    reg filling;
+    wire [7:0] rom_byte;
+    reg [7:0] raw_byte;
+    wire screen_pixel=advance && state==PACK && playing;
+    duet_pixel picture(.tick(screen_pixel ? tick : resource_frame),
+        .x(screen_pixel ? address[6:0] : cursor[6:0]),
+        .y(screen_pixel ? {address[9:7],row_bit} : {cursor[9:7],resource_row}), .raw_select(select_raw && !screen_pixel), .raw_address(cursor[9:0]),
+        .rom_byte(rom_byte),.pixel(pixel));
+    always @(posedge clk) begin
+        if(!rst_n || !ena) begin resource_row<=0;filling<=0;end
+        else if(refill_frame) begin resource_row<=0;filling<=1;end
+        else if(!screen_pixel) begin
+            raw_byte<=rom_byte;
+            if(filling) begin
+                frame_byte[resource_row]<=pixel;
+                resource_row<=resource_row+1'b1;
+                if(&resource_row) filling<=0;
+            end
+        end
+    end
+    host_regs host(clk,!rst_n || !ena,uio_in[3],uio_in[2],host_sda_low,
+        playing,state!=WAIT_FRAME || waiting_window || waiting_packet,failed,packet_index,packet_byte,
+        packet_length,play,pause,window,send_packet,first_frame,x0,x1,p0,p1,resource_frame,cursor,frame_byte,raw_byte,select_raw,refill_frame,
+        state,role,bus_in,isolated);
+    function [7:0] panel_command(input [4:0] index);
+        begin
+            panel_command=init_byte(index);
+            if(!playing) case(index)
+                25: panel_command={1'b0,x0}; 26: panel_command={1'b0,x1};
+                28: panel_command={5'b0,p0}; 29: panel_command={5'b0,p1};
+                default: panel_command=init_byte(index);
+            endcase
+        end
+    endfunction
 
     always @(posedge clk) begin
-        if (!rst_n || !ena) begin
+        if (!rst_n || !ena || isolated) begin
+            playing<=1;waiting_window<=0;waiting_packet<=0;packet_index<=0;failed<=0;
             prescaler <= 0; frame_time <= 0; state <= WAIT_FRAME;
             panel_reset_n <= 0; configured <= 0; tick <= 0;
             sda_low <= 0; scl_low <= 0; bit_no <= 0; role <= ADDR;
             address <= 0; row_bit <= 0; shift <= 0; cmd_index <= 0;
         end else begin
+            failed<=0;
             prescaler <= prescaler + 1'b1;
             if (advance) begin
                 frame_time <= frame_due ? 17'd0 : frame_time + 1'b1;
                 if (frame_time == 17'd1023) panel_reset_n <= 1;
                 case (state)
-                    WAIT_FRAME: if (frame_due) state <= START;
+                    WAIT_FRAME: if ((playing && frame_due) || (panel_reset_n && (waiting_window || waiting_packet))) state <= START;
                     START: if (&bus_in) begin
                         sda_low <= 1; state <= START_LOW;
                     end
@@ -92,7 +142,7 @@ module tt_um_nightheron_oled_duet (
                             if (bus_in[0]) begin
                                 // A partial transfer leaves the panel address unknown.
                                 // Reinitialize the address window on the next frame slot.
-                                configured <= 0; tick <= 0; state <= STOP_LOW;
+                                configured <= 0; tick <= 0; state <= STOP_LOW; failed<=1;
                             end else state <= DISPATCH;
                         end else begin
                             shift <= {shift[6:0],1'b0};
@@ -105,7 +155,9 @@ module tt_um_nightheron_oled_duet (
                             role <= CONTROL; state <= SETUP;
                         end
                         CONTROL: if (configured) begin
-                            role <= DATA; row_bit <= 0; state <= PACK;
+                            role <= DATA; row_bit <= 0;
+                            if(playing) state<=PACK;
+                            else begin shift<=packet_byte;state<=SETUP;end
                         end else begin
                             role <= COMMAND; shift <= init_byte(0); state <= SETUP;
                         end
@@ -113,26 +165,35 @@ module tt_um_nightheron_oled_duet (
                             configured <= 1; state <= STOP_LOW;
                         end else begin
                             cmd_index <= cmd_index + 1'b1;
-                            shift <= init_byte(cmd_index + 1'b1); state <= SETUP;
+                            shift <= panel_command(cmd_index + 1'b1); state <= SETUP;
                         end
-                        DATA: if (&address) begin
+                        DATA: if(!playing) begin
+                            if({1'b0,packet_index}+5'd1==packet_length) state<=STOP_LOW;
+                            else begin packet_index<=packet_index+1'b1;state<=PACK;end
+                        end else if (&address) begin
                             tick <= tick == 47 ? 6'd0 : tick+1'b1;
                             state <= STOP_LOW;
                         end else begin
                             address <= address+1'b1; row_bit <= 0; state <= PACK;
                         end
                     endcase
-                    PACK: begin
+                    PACK: if(!playing) begin shift<=packet_byte;state<=SETUP;end else begin
                         shift <= {pixel,shift[7:1]};
                         row_bit <= row_bit+1'b1;
                         if (&row_bit) state <= SETUP;
                     end
                     STOP_LOW: begin sda_low <= 1; state <= STOP_RISE; end
                     STOP_RISE: begin scl_low <= 0; state <= STOP_RELEASE; end
-                    STOP_RELEASE: if (bus_in[1]) begin sda_low <= 0; state <= WAIT_FRAME; end
+                    STOP_RELEASE: if (bus_in[1]) begin sda_low <= 0; state <= WAIT_FRAME; waiting_window<=0; waiting_packet<=0; end
                     default: begin state <= WAIT_FRAME; sda_low <= 0; scl_low <= 0; configured <= 0; end
                 endcase
             end
+            if(play || pause) begin
+                playing<=play; configured<=0;state<=WAIT_FRAME;
+                if(play) tick<=first_frame;
+            end
+            if(window) begin configured<=0;waiting_window<=1;end
+            if(send_packet) begin waiting_packet<=1;packet_index<=0;end
         end
     end
 endmodule
